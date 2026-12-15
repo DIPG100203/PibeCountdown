@@ -1,0 +1,21 @@
+# PibeConuntdow
+
+Cuenta regresiva privada para un grupo de amigos, inspirada en los relojes de estreno de películas.
+Incluye un panel de administración y un modo demo público.
+
+## Stack
+
+- **Front:** React + Vite + TypeScript + Tailwind
+- **Back (próximamente):** AWS serverless: Cognito, API Gateway, Lambda, DynamoDB, S3 + CloudFront
+
+## Correr en local
+
+```bash
+cd apps/web
+npm install
+npm run dev
+```
+
+## Bitácora
+
+- **Día 1:** proyecto base, Tailwind y tema oscuro.
