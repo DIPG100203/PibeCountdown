@@ -1,15 +1,12 @@
+import { Clock } from "./features/countdown/Clock";
+
+// Fecha de ejemplo: 3 días, 5 horas y 20 minutos desde que abres la página.
+// En el día 5 vendrá de los datos de ejemplo y en el día 9 de la API.
+
+const TARGET = Date.now() + ((3 * 24 + 5) * 60 + 20) * 60 * 1000
+
 function App() {
-  return (
-    <main className="grid min-h-svh place-items-center bg-[radial-gradient(ellipse_70%_55%_at_50%_42%,#123a22_0%,#08120c_55%,#050806_100%)] px-4 text-center">
-      <div>
-        <h1 className="text-[clamp(20px,4vw,40px)] font-semibold tracking-wide">Algo se acerca</h1>
-        <p className="mt-2 text-[clamp(40px,10vw,104px)] leading-none font-medium tabular-nums">
-          00:00:00:00:00
-        </p>
-        <p className="mt-4 text-mute">Aquí irá la cuenta regresiva</p>
-      </div>
-    </main>
-  )
+  return <Clock title="Dias para Doomsday" target={TARGET} />
 }
 
 export default App

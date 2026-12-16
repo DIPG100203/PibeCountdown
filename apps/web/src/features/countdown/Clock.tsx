@@ -1,0 +1,55 @@
+import { getParts, pad2, resolvePhase, type Parts, type Phase } from "./time";
+import { useNow } from "./useNow";
+
+type Unit = {key: keyof Omit<Parts, 'left'>; label: string}
+
+const UNITS: Unit[] = [
+    {key: 'months', label: 'Meses'},
+    {key: 'days', label: 'Dias'},
+    {key: 'hours', label: 'Horas'},
+    {key: 'minutes', label: 'Minutos'},
+    {key: 'seconds', label: 'Segundos'}
+]
+
+type ClockProps = {
+    title: string
+    /** Fecha objetivo en milisegundos UTC. */
+    target: number
+    phase?: Phase
+    message?: string
+}
+
+export function Clock({title, target, phase = 'auto', message = ''}: ClockProps) {
+    const now = useNow()
+    const parts = getParts(now, target)
+    const current = resolvePhase(phase, parts.left)
+    const text = current == 'done' ? message || 'Llego el momento' : message
+
+    return (
+        <section
+        data-phase ={current}
+        className="stage grid min-h-svh place-items-center overflow-hidden px-4 text-center">
+            <div role="timer" aria-label={`${parts.days} dias, ${parts.hours} horas, ${parts.minutes} minutos`}>
+                <h1 className="mb-1.5 text-[clamp-(20px,4vw,40px)] leading-tight font-semibold tracking-wide">{title}</h1>
+                <div className="flex items-start justify-center gap-[clamp(4px,1.4vw,14px)]">
+                    {UNITS.map((unit, i) =>(
+                        <div key={unit.key} className="contents">
+                            {i > 0 && (
+                                <span aria-hidden="true" className="separator text-[clamp(28px,6vw,64px)] leading-[1.35] text-mute">
+                                    :
+                                </span>
+                            )}
+                            <div className="flex flex-col items-center">
+                                <div className="digits flex text-[clamp(40px,10vw,104px)] leading-none font-medium tracking-wider tabular-nums">
+                                    {pad2(parts[unit.key])}
+                                </div>
+                                <span className="mt-2 text-[13px] font-semibold text-mute">{unit.label}</span>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+                <p className="mt-4 min-h-[1.6em] font-medium text-glow">{text}</p>
+            </div>
+        </section>
+    )
+}

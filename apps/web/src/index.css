@@ -25,3 +25,47 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
+
+.stage {
+  background: radial-gradient(ellipse 70% 55% at 50% 42%, #123a22 0%, #08120c 55%, var(--color-bg) 100%);
+}
+
+/* Cada dígito vive en una "ranura" de ancho fijo: así los números no bailan al cambiar. */
+.digit-slot {
+  display: inline-block;
+  position: relative;
+  width: 0.68em;
+  height: 1.05em;
+  overflow: hidden;
+  text-align: center;
+}
+
+/* Los dos puntos parpadean una vez por segundo. */
+.separator {
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Última hora: dígitos verdes con brillo. */
+.stage[data-phase="final"] .digits {
+  color: var(--color-glow);
+  text-shadow: 0 0 22px rgba(60, 230, 138, 0.45);
+}
+
+.stage[data-phase="done"] .separator {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
