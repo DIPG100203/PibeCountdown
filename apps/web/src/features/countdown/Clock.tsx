@@ -30,7 +30,7 @@ export function Clock({title, target, phase = 'auto', message = ''}: ClockProps)
         data-phase ={current}
         className="stage grid min-h-svh place-items-center overflow-hidden px-4 text-center">
             <div role="timer" aria-label={`${parts.days} dias, ${parts.hours} horas, ${parts.minutes} minutos`}>
-                <h1 className="mb-1.5 text-[clamp-(20px,4vw,40px)] leading-tight font-semibold tracking-wide">{title}</h1>
+                <h1 className="mb-1.5 text-[clamp(20px,4vw,40px)] leading-tight font-semibold tracking-wide">{title}</h1>
                 <div className="flex items-start justify-center gap-[clamp(4px,1.4vw,14px)]">
                     {UNITS.map((unit, i) =>(
                         <div key={unit.key} className="contents">

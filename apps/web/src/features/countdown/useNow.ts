@@ -18,7 +18,7 @@ export function useNow(offset = 0): number {
             const second = Math.floor(t / 1000)
             if (second !== lastSeconds) {
                 lastSeconds = second
-                setNow(1)
+                setNow(t)
             }
         }, 100)
         return () => clearInterval(id)
