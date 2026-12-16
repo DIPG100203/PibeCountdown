@@ -19,3 +19,4 @@ npm run dev
 ## Bitácora
 
 - **Día 1:** proyecto base, Tailwind y tema oscuro y tambien la configuracion de tiempo.
+- **Día 2:** reloj conectado a la lógica, hook useNow y dígitos animados con motion.
