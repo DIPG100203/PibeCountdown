@@ -18,4 +18,4 @@ npm run dev
 
 ## Bitácora
 
-- **Día 1:** proyecto base, Tailwind y tema oscuro.
+- **Día 1:** proyecto base, Tailwind y tema oscuro y tambien la configuracion de tiempo.
