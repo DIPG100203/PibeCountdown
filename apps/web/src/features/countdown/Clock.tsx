@@ -1,5 +1,6 @@
 import { getParts, pad2, resolvePhase, type Parts, type Phase } from "./time";
 import { useNow } from "./useNow";
+import { Digit } from "./Digit";
 
 type Unit = {key: keyof Omit<Parts, 'left'>; label: string}
 
@@ -41,7 +42,11 @@ export function Clock({title, target, phase = 'auto', message = ''}: ClockProps)
                             )}
                             <div className="flex flex-col items-center">
                                 <div className="digits flex text-[clamp(40px,10vw,104px)] leading-none font-medium tracking-wider tabular-nums">
-                                    {pad2(parts[unit.key])}
+                                    {pad2(parts[unit.key])
+                                    .split('')
+                                    .map((d, j) => (
+                                        <Digit key={j} value={d} />
+                                    ))}
                                 </div>
                                 <span className="mt-2 text-[13px] font-semibold text-mute">{unit.label}</span>
                             </div>
