@@ -1,6 +1,7 @@
 import { getParts, pad2, resolvePhase, type Parts, type Phase } from "./time";
 import { useNow } from "./useNow";
 import { Digit } from "./Digit";
+import { Rings } from "./Rings";
 
 type Unit = {key: keyof Omit<Parts, 'left'>; label: string}
 
@@ -24,13 +25,19 @@ export function Clock({title, target, phase = 'auto', message = ''}: ClockProps)
     const now = useNow()
     const parts = getParts(now, target)
     const current = resolvePhase(phase, parts.left)
+    const step = -Math.ceil(parts.left / 1000)
     const text = current == 'done' ? message || 'Llego el momento' : message
 
     return (
         <section
         data-phase ={current}
-        className="stage grid min-h-svh place-items-center overflow-hidden px-4 text-center">
-            <div role="timer" aria-label={`${parts.days} dias, ${parts.hours} horas, ${parts.minutes} minutos`}>
+        className="relative stage grid min-h-svh place-items-center overflow-hidden px-4 text-center">
+            <Rings
+              step={step}
+              classname="absolute top-[42%] left-1/2 aspect-square w-[min(130vw,980px)] -translate-x-1/2 -translate-y-1/2 opacity-55"
+               />
+               <div className="absolute inset-0 bg-linear-to-b from-transparent from-45% to-bg/85"/>
+            <div role="timer" aria-label={`${parts.days} dias, ${parts.hours} horas, ${parts.minutes} minutos`} className="relative z-10 mt-[22vh]">
                 <h1 className="mb-1.5 text-[clamp(20px,4vw,40px)] leading-tight font-semibold tracking-wide">{title}</h1>
                 <div className="flex items-start justify-center gap-[clamp(4px,1.4vw,14px)]">
                     {UNITS.map((unit, i) =>(
