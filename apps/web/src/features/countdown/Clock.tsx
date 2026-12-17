@@ -2,6 +2,7 @@ import { getParts, pad2, resolvePhase, type Parts, type Phase } from "./time";
 import { useNow } from "./useNow";
 import { Digit } from "./Digit";
 import { Rings } from "./Rings";
+import { Dust } from "./Dust";
 
 type Unit = {key: keyof Omit<Parts, 'left'>; label: string}
 
@@ -32,6 +33,7 @@ export function Clock({title, target, phase = 'auto', message = ''}: ClockProps)
         <section
         data-phase ={current}
         className="relative stage grid min-h-svh place-items-center overflow-hidden px-4 text-center">
+            <Dust className="absolute inset-0 size-full" />
             <Rings
               step={step}
               classname="absolute top-[42%] left-1/2 aspect-square w-[min(130vw,980px)] -translate-x-1/2 -translate-y-1/2 opacity-55"
