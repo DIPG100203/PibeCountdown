@@ -3,7 +3,7 @@ import { useNow } from "./useNow";
 import { Digit } from "./Digit";
 import { Rings } from "./Rings";
 import { Dust } from "./Dust";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { SoundButton } from "./SoundButton";
 import { playTick } from "./tick";
 
@@ -23,9 +23,10 @@ type ClockProps = {
     target: number
     phase?: Phase
     message?: string
+    children?: ReactNode
 }
 
-export function Clock({title, target, phase = 'auto', message = ''}: ClockProps) {
+export function Clock({title, target, phase = 'auto', message = '', children}: ClockProps) {
     const now = useNow()
     const parts = getParts(now, target)
     const current = resolvePhase(phase, parts.left)
@@ -76,6 +77,7 @@ export function Clock({title, target, phase = 'auto', message = ''}: ClockProps)
             <div className="absolute right-[max(16px,3vw)] bottom-[max(16px,3vw)] z-20">
                 <SoundButton on={sound} onChange={setSound} />
             </div>
+            {children}
         </section>
     )
 }
