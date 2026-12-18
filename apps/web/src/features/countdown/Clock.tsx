@@ -23,16 +23,18 @@ type ClockProps = {
     target: number
     phase?: Phase
     message?: string
+    variant?: 'full' | 'preview'
     children?: ReactNode
 }
 
-export function Clock({title, target, phase = 'auto', message = '', children}: ClockProps) {
+export function Clock({title, target, phase = 'auto', message = '', variant = 'full', children}: ClockProps) {
     const now = useNow()
     const parts = getParts(now, target)
     const current = resolvePhase(phase, parts.left)
     const step = -Math.ceil(parts.left / 1000)
     const text = current == 'done' ? message || 'Llego el momento' : message
     const running = parts.left > 0
+    const full = variant === 'full'
 
     const [sound, setSound] = useState(false)
     useEffect(() => {
@@ -42,41 +44,45 @@ export function Clock({title, target, phase = 'auto', message = '', children}: C
     return (
         <section
         data-phase ={current}
-        className="relative stage grid min-h-svh place-items-center overflow-hidden px-4 text-center">
+        className={`relative stage grid place-items-center overflow-hidden px-4 text-center ${
+            full ? 'min-h-svh' : 'aspect-video rounded-2xl border border-line'
+        }`}>
             <Dust className="absolute inset-0 size-full" />
             <Rings
               step={step}
-              classname="absolute top-[42%] left-1/2 aspect-square w-[min(130vw,980px)] -translate-x-1/2 -translate-y-1/2 opacity-55"
+              classname="absolute top-[42%] left-1/2 aspect-square w-[min(130cqw,980px)] -translate-x-1/2 -translate-y-1/2 opacity-55"
                />
                <div className="absolute inset-0 bg-linear-to-b from-transparent from-45% to-bg/85"/>
-            <div role="timer" aria-label={`${parts.days} dias, ${parts.hours} horas, ${parts.minutes} minutos`} className="relative z-10 mt-[22vh]">
-                <h1 className="mb-1.5 text-[clamp(20px,4vw,40px)] leading-tight font-semibold tracking-wide">{title}</h1>
-                <div className="flex items-start justify-center gap-[clamp(4px,1.4vw,14px)]">
+            <div role="timer" aria-label={`${parts.days} dias, ${parts.hours} horas, ${parts.minutes} minutos`} className={`relative z-10 ${full ? 'mt-[22vh]' : 'mt-[12cqw]'}`}>
+                <h1 className="mb-1.5 text-[clamp(14px,4cqw,40px)] leading-tight font-semibold tracking-wide">{title}</h1>
+                <div className="flex items-start justify-center gap-[clamp(2px,1.4cqw,14px)]">
                     {UNITS.map((unit, i) =>(
                         <div key={unit.key} className="contents">
                             {i > 0 && (
-                                <span aria-hidden="true" className="separator text-[clamp(28px,6vw,64px)] leading-[1.35] text-mute">
+                                <span aria-hidden="true" className="separator text-[clamp(16px,6cqw,64px)] leading-[1.35] text-mute">
                                     :
                                 </span>
                             )}
                             <div className="flex flex-col items-center">
-                                <div className="digits flex text-[clamp(40px,10vw,104px)] leading-none font-medium tracking-wider tabular-nums">
+                                <div className="digits flex text-[clamp(24px,10cqw,104px)] leading-none font-medium tracking-wider tabular-nums">
                                     {pad2(parts[unit.key])
                                     .split('')
                                     .map((d, j) => (
                                         <Digit key={j} value={d} />
                                     ))}
                                 </div>
-                                <span className="mt-2 text-[13px] font-semibold text-mute">{unit.label}</span>
+                                <span className="mt-2 text-[clamp(10px,3.4cqw,13px)] font-semibold text-mute">{unit.label}</span>
                             </div>
                         </div>
                     ))}
                 </div>
-                <p className="mt-4 min-h-[1.6em] font-medium text-glow">{text}</p>
+                <p className="mt-4 min-h-[1.6em] text-[clamp(12px,3cqw,16px)] font-medium text-glow">{text}</p>
             </div>
-            <div className="absolute right-[max(16px,3vw)] bottom-[max(16px,3vw)] z-20">
-                <SoundButton on={sound} onChange={setSound} />
-            </div>
+            {full && (
+                <div className="absolute right-[max(16px,3vw)] bottom-[max(16px,3vw)] z-20">
+                    <SoundButton on={sound} onChange={setSound} />
+                </div>
+            )}
             {children}
         </section>
     )

@@ -54,7 +54,7 @@ body {
 /* Última hora: dígitos verdes con brillo. */
 .stage[data-phase="final"] .digits {
   color: var(--color-glow);
-  text-shadow: 0 0 22px rgba(60, 230, 138, 0.45);
+  filter: drop-shadow(0 0 14px rgba(60, 230, 138, 0.45));
 }
 
 .stage[data-phase="done"] .separator {
