@@ -1,12 +1,21 @@
-import { Clock } from "./features/countdown/Clock";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
+import { DemoPage } from "./pages/DemoPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 
-// Fecha de ejemplo: 3 días, 5 horas y 20 minutos desde que abres la página.
-// En el día 5 vendrá de los datos de ejemplo y en el día 9 de la API.
+/*
+ * Mapa de rutas de la app. Cada ruta dice qué página mostrar.
+ * Más adelante se agregan /demo/admin (día 6), /login, / y /admin (día 7).
+ */
 
-const TARGET = Date.now() + ((3 * 24 + 5) * 60 + 20) * 60 * 1000
+const router = createBrowserRouter([
+  // Por ahora la raíz manda al demo. En el día 7 aquí irá el reloj privado con login.
+  { path: '/', element: <Navigate to="/demo" replace /> },
+  { path: '/demo', element: <DemoPage /> },
+  { path: '*', element: <NotFoundPage /> },
+])
 
 function App() {
-  return <Clock title="Dias para Doomsday" target={TARGET} />
+  return <RouterProvider router={router} />
 }
 
 export default App
