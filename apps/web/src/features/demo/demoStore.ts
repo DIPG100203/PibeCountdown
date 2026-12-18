@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { Phase } from "../countdown/time";
 
 /** Lo que define a un reloj. En el día 7 este tipo se mudará al paquete compartido con el backend. */
-export type countdownConfig = {
+export type CountdownConfig = {
     title: string
     /** Fecha objetivo en milisegundos UTC. */
     target: number
@@ -17,7 +17,7 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 /** La fecha del demo siempre es relativa a "ahora", así nunca se acaba. */
-function initialConfig(): countdownConfig {
+function initialConfig(): CountdownConfig {
     const now = Date.now()
     return {
         title: 'Dias para Doomsday',
@@ -48,7 +48,7 @@ export const demoStore = {
         return () => listeners.delete(listener)
     },
     get: () => config,
-    update(changes: Partial<Omit<countdownConfig, 'updateAt'>>) {
+    update(changes: Partial<Omit<CountdownConfig, 'updateAt'>>) {
         config = {...config, ...changes, updateAt: Date.now()}
         emit()
     },
@@ -58,6 +58,6 @@ export const demoStore = {
     },
 }
 
-export function useDemoConfig(): countdownConfig {
+export function useDemoConfig(): CountdownConfig {
     return useSyncExternalStore(demoStore.subscribe, demoStore.get)
 }
