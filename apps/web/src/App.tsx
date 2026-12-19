@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { DemoPage } from "./pages/DemoPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { DemoAdminPage } from "./pages/DemoAdminPage";
 
 /*
  * Mapa de rutas de la app. Cada ruta dice qué página mostrar.
@@ -12,6 +13,7 @@ const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/demo" replace /> },
   { path: '/demo', element: <DemoPage /> },
   { path: '*', element: <NotFoundPage /> },
+  { path: '/demo/admin', element: <DemoAdminPage />}
 ])
 
 function App() {

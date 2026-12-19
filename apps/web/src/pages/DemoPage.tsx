@@ -6,7 +6,7 @@ export function DemoPage() {
     const config = useDemoConfig()
     return (
         <Clock title={config.title} target={config.target} phase={config.phase} message={config.message}>
-      <DemoBanner />
+      <DemoBanner link={{to: '/demo/admin', label: 'Ver panel de admin'}} />
     </Clock>
     )
 }
