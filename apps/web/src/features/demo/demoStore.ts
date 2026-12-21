@@ -1,16 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Phase } from "../countdown/time";
-
-/** Lo que define a un reloj. En el día 7 este tipo se mudará al paquete compartido con el backend. */
-export type CountdownConfig = {
-    title: string
-    /** Fecha objetivo en milisegundos UTC. */
-    target: number
-    phase: Phase
-    message: string
-    /** Cuándo se hizo el último cambio. */
-    updateAt: number
-}
+import type { CountdownConfig, UpdateCountdown } from "@pibe/shared";
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -48,7 +37,7 @@ export const demoStore = {
         return () => listeners.delete(listener)
     },
     get: () => config,
-    update(changes: Partial<Omit<CountdownConfig, 'updateAt'>>) {
+    update(changes: Partial<UpdateCountdown>) {
         config = {...config, ...changes, updateAt: Date.now()}
         emit()
     },

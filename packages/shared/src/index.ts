@@ -19,7 +19,7 @@ export const CountdownConfigSchema = z.object({
     title: z
     .string()
     .trim()
-    .min(1, 'Escribe un titulo')
+    .min(1, 'Escribe un título')
     .max(TITLE_MAX, `Máximo ${TITLE_MAX} caracteres`),
 
     /** Fecha objetivo en milisegundos UTC. */

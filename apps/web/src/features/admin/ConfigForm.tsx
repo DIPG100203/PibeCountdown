@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { Phase } from "../countdown/time";
-import type { CountdownConfig } from "../demo/demoStore";
+import type { CountdownConfig, Phase } from "@pibe/shared";
 import { Clock } from "../countdown/Clock";
 import { Button, Card, Field, Input, Select, Textarea } from "../../components/ui";
 import { formatDateTime, fromLocalInput, toLocalInput } from "../../lib/dates";

@@ -1,41 +1,42 @@
-import type { Phase } from "../countdown/time";
-import type { CountdownConfig } from "../demo/demoStore";
-import { fromLocalInput } from "../../lib/dates";
+import { UpdateCountdownSchema, type Phase, type UpdateCountdown } from '@pibe/shared'
+import { fromLocalInput } from '../../lib/dates'
+
+// Los límites ahora viven en el paquete compartido; se re-exportan para el formulario.
+export { MESSAGE_MAX, TITLE_MAX } from '@pibe/shared'
 
 /** Lo que el usuario escribe en el formulario (todo como texto, tal cual viene de los inputs). */
 export type ConfigDraft = {
-    title: string
-    date: string
-    phase: Phase
-    message: string
+  title: string
+  date: string
+  phase: Phase
+  message: string
 }
 
-/** Lo que se guarda: igual que la configuración, sin updatedAt (eso lo pone quien guarda). */
-export type ConfigInput = Omit<CountdownConfig, 'updateAt'>
+/** Lo que se guarda. Es el mismo tipo que recibirá la API en el día 9. */
+export type ConfigInput = UpdateCountdown
 
 export type ConfigErrors = Partial<Record<'title' | 'date' | 'message', string>>
 
-export const TITLE_MAX = 40
-export const MESSAGE_MAX = 140
-
 /**
- * Revisa el borrador y, si está bien, lo convierte a lo que se guarda.
- * Es una función pura: no toca React ni el DOM, así que se prueba fácil.
- * En el día 7 la cambiaremos por un esquema de zod compartido con el backend.
+ * Convierte el borrador al formato que se guarda y lo valida con el esquema compartido.
+ * Las reglas (largo del título, fecha válida…) ya no están aquí: están en @pibe/shared,
+ * así que la API usará exactamente las mismas.
  */
-export function validateConfig(draft: ConfigDraft): {ok: true; value: ConfigInput} | {ok: false; errors: ConfigErrors} {
-    const errors: ConfigErrors = {}
-    const title = draft.title.trim()
-    const message = draft.message.trim()
-    const target = fromLocalInput(draft.date)
+export function validateConfig(draft: ConfigDraft): { ok: true; value: ConfigInput } | { ok: false; errors: ConfigErrors } {
+  const result = UpdateCountdownSchema.safeParse({
+    title: draft.title,
+    target: fromLocalInput(draft.date), // NaN si la fecha está vacía: zod lo rechaza
+    phase: draft.phase,
+    message: draft.message,
+  })
 
-    if(!title) errors.title = 'Escribe un título'
-    else if (title.length > TITLE_MAX) errors.title = `Maximo ${TITLE_MAX} caracteres`
+  if (result.success) return { ok: true, value: result.data }
 
-    if(Number.isNaN(target)) errors.date = 'Elige una fecha y horas validas'
-
-    if(message.length > MESSAGE_MAX) errors.message = `Maximo ${MESSAGE_MAX} caracteres`
-
-    if(Object.keys(errors).length > 0) return {ok: false, errors}
-    return {ok: true, value: {title, target, phase: draft.phase, message}}
+  // zod devuelve una lista de problemas; la convertimos a un error por campo del formulario.
+  const errors: ConfigErrors = {}
+  for (const issue of result.error.issues) {
+    const field = issue.path[0] === 'target' ? 'date' : issue.path[0] // en el formulario, "target" se llama "date"
+    if (field === 'title' || field === 'date' || field === 'message') errors[field] ??= issue.message
+  }
+  return { ok: false, errors }
 }

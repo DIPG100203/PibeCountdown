@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CountdownConfigSchema } from '@pibe/shared'
 import { demoStore } from './demoStore'
 
 afterEach(() => demoStore.reset())
@@ -32,5 +33,9 @@ describe('demoStore', () => {
     demoStore.reset()
     expect(demoStore.get().title).toBe('Dias para Doomsday')
     expect(demoStore.get().phase).toBe('auto')
+  })
+
+  it('los datos del demo cumplen el esquema compartido', () => {
+    expect(CountdownConfigSchema.safeParse(demoStore.get()).success).toBe(true)
   })
 })
