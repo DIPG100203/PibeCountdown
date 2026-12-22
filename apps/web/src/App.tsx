@@ -1,4 +1,10 @@
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
+import { AuthProvider } from "./auth/AuthProvider";
+import { RequireAuth, RequireRole } from "./auth/guards";
+import { authEnabled } from "./lib/amplify";
+import { CountdownPage } from "./pages/CountdownPage";
+import { AdminPage } from "./pages/AdminPage";
+import { LoginPage } from "./pages/LoginPage";
 import { DemoPage } from "./pages/DemoPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { DemoAdminPage } from "./pages/DemoAdminPage";
@@ -9,15 +15,39 @@ import { DemoAdminPage } from "./pages/DemoAdminPage";
  */
 
 const router = createBrowserRouter([
-  // Por ahora la raíz manda al demo. En el día 7 aquí irá el reloj privado con login.
-  { path: '/', element: <Navigate to="/demo" replace /> },
+  {
+    path: '/',
+    // Sin Cognito configurado (hasta el día 8), la raíz sigue mandando al demo.
+    element: authEnabled ? (
+      <RequireAuth>
+        <CountdownPage />
+      </RequireAuth>
+    ) : (
+      <Navigate to="/demo" replace />
+    ),
+  },
+  {
+    path: '/admin',
+    element: (
+      <RequireAuth>
+        <RequireRole role="admin">
+          <AdminPage />
+        </RequireRole>
+      </RequireAuth>
+    ),
+  },
+   { path: '/login', element: <LoginPage /> },
   { path: '/demo', element: <DemoPage /> },
+  { path: '/demo/admin', element: <DemoAdminPage /> },
   { path: '*', element: <NotFoundPage /> },
-  { path: '/demo/admin', element: <DemoAdminPage />}
 ])
 
 function App() {
-  return <RouterProvider router={router} />
+  return(
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
+  )
 }
 
 export default App
