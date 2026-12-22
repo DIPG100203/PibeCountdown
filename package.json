@@ -4,12 +4,13 @@
   "type": "module",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "infra"
   ],
   "scripts": {
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
     "lint": "npm run lint -w web",
-    "test": "npm run test -w web"
+    "test": "npm run test --workspaces --if-present"
   }
 }
