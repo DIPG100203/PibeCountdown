@@ -14,6 +14,7 @@
   "dependencies": {
     "@pibe/shared": "^0.1.0",
     "@tailwindcss/vite": "^4.3.5",
+    "aws-amplify": "^6.22.3",
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
