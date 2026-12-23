@@ -1,7 +1,17 @@
+import { join } from 'node:path'
 import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib'
+import * as apigw from 'aws-cdk-lib/aws-apigatewayv2'
+import { HttpJwtAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers'
+import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
 import * as cognito from 'aws-cdk-lib/aws-cognito'
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb'
+import * as lambda from 'aws-cdk-lib/aws-lambda'
+import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs'
+import * as logs from 'aws-cdk-lib/aws-logs'
 import type { Construct } from 'constructs'
+
+/** Carpeta con el código de las Lambdas (services/api/src/handlers). */
+const HANDLERS = join(import.meta.dirname, '../../services/api/src/handlers')
 
 export type CountdownStackProps = StackProps & {
   /** Ambiente: "dev" para probar, "prod" para lo que ven tus amigos. */
@@ -10,8 +20,8 @@ export type CountdownStackProps = StackProps & {
 
 /**
  * Toda la infraestructura del proyecto en un solo stack de CloudFormation.
- * Hoy (día 8): Cognito para los usuarios y DynamoDB para la configuración del reloj.
- * Día 9: API Gateway + Lambdas. Día 10: S3 + CloudFront para el front.
+ * Cognito (usuarios), DynamoDB (configuración), Lambdas + API Gateway (backend).
+ * Día 10: S3 + CloudFront para el front.
  */
 export class CountdownStack extends Stack {
   constructor(scope: Construct, id: string, props: CountdownStackProps) {
@@ -80,10 +90,70 @@ export class CountdownStack extends Stack {
       removalPolicy,
     })
 
+    // ---------- Lambdas: el código del backend ----------
+
+    // Crea una Lambda a partir de un archivo de services/api. CDK la empaqueta con esbuild
+    // (TypeScript + @pibe/shared + zod en un solo archivo pequeño) al desplegar.
+    const fn = (name: string, file: string) =>
+      new NodejsFunction(this, name, {
+        entry: join(HANDLERS, file),
+        runtime: lambda.Runtime.NODEJS_24_X,
+        architecture: lambda.Architecture.ARM_64, // Graviton: más barato que x86
+        memorySize: 256,
+        timeout: Duration.seconds(5),
+        environment: { TABLE_NAME: table.tableName },
+        bundling: { minify: true, sourceMap: true }, // el SDK de AWS ya viene en Lambda: no se empaqueta
+        // Los logs se borran a la semana; si no, CloudWatch los guarda para siempre y van sumando.
+        logGroup: new logs.LogGroup(this, `${name}Logs`, {
+          retention: logs.RetentionDays.ONE_WEEK,
+          removalPolicy: RemovalPolicy.DESTROY,
+        }),
+      })
+
+    const timeFn = fn('TimeFn', 'time.ts')
+    const getCountdownFn = fn('GetCountdownFn', 'getCountdown.ts')
+    const putCountdownFn = fn('PutCountdownFn', 'putCountdown.ts')
+
+    // Permisos mínimos: cada Lambda solo puede hacer lo que necesita.
+    table.grantReadData(getCountdownFn) // solo leer
+    table.grantWriteData(putCountdownFn) // solo escribir
+    // timeFn no toca la tabla: no recibe ningún permiso.
+
+    // ---------- API Gateway: la puerta de entrada ----------
+
+    const api = new apigw.HttpApi(this, 'Api', {
+      apiName: `pibe-countdown-${props.stage}`,
+      description: 'API de la cuenta regresiva',
+    })
+
+    // Revisa el token de Cognito ANTES de llamar a la Lambda: firma, expiración y que venga de tu app.
+    const authorizer = new HttpJwtAuthorizer('CognitoAuthorizer', userPool.userPoolProviderUrl, {
+      jwtAudience: [userPoolClient.userPoolClientId],
+    })
+
+    api.addRoutes({ path: '/time', methods: [apigw.HttpMethod.GET], integration: new HttpLambdaIntegration('TimeInt', timeFn) })
+    api.addRoutes({
+      path: '/countdown',
+      methods: [apigw.HttpMethod.GET],
+      integration: new HttpLambdaIntegration('GetCountdownInt', getCountdownFn),
+      authorizer,
+    })
+    api.addRoutes({
+      path: '/countdown',
+      methods: [apigw.HttpMethod.PUT],
+      integration: new HttpLambdaIntegration('PutCountdownInt', putCountdownFn),
+      authorizer,
+    })
+
+    // Límite de peticiones: protege tu cuenta si alguien intenta saturar la API.
+    const stage = api.defaultStage?.node.defaultChild as apigw.CfnStage
+    stage.defaultRouteSettings = { throttlingRateLimit: 10, throttlingBurstLimit: 20 }
+
     // ---------- Salidas: los valores que necesitas copiar ----------
 
     new CfnOutput(this, 'UserPoolId', { value: userPool.userPoolId, description: 'Va en VITE_USER_POOL_ID' })
     new CfnOutput(this, 'UserPoolClientId', { value: userPoolClient.userPoolClientId, description: 'Va en VITE_USER_POOL_CLIENT_ID' })
     new CfnOutput(this, 'TableName', { value: table.tableName })
+    new CfnOutput(this, 'ApiUrl', { value: api.apiEndpoint, description: 'Va en API_PROXY_TARGET (desarrollo local)' })
   }
 }

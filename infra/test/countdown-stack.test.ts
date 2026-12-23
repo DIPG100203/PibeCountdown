@@ -8,7 +8,8 @@ import { CountdownStack } from '../lib/countdown-stack.ts'
  * y revisan que tenga lo que esperamos. Son rápidas y gratis.
  */
 function template(stage: 'dev' | 'prod' = 'dev') {
-  const app = new App()
+  // bundling-stacks vacío: no empaqueta las Lambdas con esbuild en las pruebas (es lento y no hace falta).
+  const app = new App({ context: { 'aws:cdk:bundling-stacks': [] } })
   const stack = new CountdownStack(app, `Test-${stage}`, { stage })
   return Template.fromStack(stack)
 }
@@ -49,5 +50,23 @@ describe('CountdownStack', () => {
   it('en dev se borra todo al destruir el stack', () => {
     const pools = template('dev').findResources('AWS::Cognito::UserPool')
     expect(Object.values(pools)[0]?.DeletionPolicy).toBe('Delete')
+  })
+
+  it('/time es pública y /countdown exige el token de Cognito', () => {
+    const t = template()
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /time', AuthorizationType: 'NONE' })
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'GET /countdown', AuthorizationType: 'JWT' })
+    t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'PUT /countdown', AuthorizationType: 'JWT' })
+  })
+
+  it('las Lambdas usan Node 24 en ARM', () => {
+    const t = template()
+    t.resourcePropertiesCountIs('AWS::Lambda::Function', { Runtime: 'nodejs24.x', Architectures: ['arm64'] }, 3)
+  })
+
+  it('la API tiene límite de peticiones', () => {
+    template().hasResourceProperties('AWS::ApiGatewayV2::Stage', {
+      DefaultRouteSettings: Match.objectLike({ ThrottlingRateLimit: 10, ThrottlingBurstLimit: 20 }),
+    })
   })
 })
