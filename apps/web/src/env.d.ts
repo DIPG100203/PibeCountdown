@@ -5,6 +5,8 @@
 interface ImportMetaEnv {
   readonly VITE_USER_POOL_ID?: string
   readonly VITE_USER_POOL_CLIENT_ID?: string
+  /** Opcional: base de la API. Por defecto /api (el proxy de Vite o CloudFront). */
+  readonly VITE_API_BASE?: string
 }
 
 interface ImportMeta {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { confirmSignIn, fetchAuthSession, signIn, signOut } from 'aws-amplify/auth'
 import type { Group } from '@pibe/shared'
 import { authEnabled } from '../lib/amplify'
@@ -66,10 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refresh],
   )
 
+  const queryClient = useQueryClient()
   const logout = useCallback(async () => {
     await signOut()
     setUser(null)
-  }, [])
+    queryClient.clear() // borra los datos de la API en memoria: el siguiente usuario no ve los del anterior
+  }, [queryClient])
 
   // useMemo: el objeto solo cambia cuando cambia algo de adentro, así no se re-renderiza toda la app de más.
   const value = useMemo<AuthState>(

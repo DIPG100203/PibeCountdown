@@ -24,11 +24,13 @@ type ClockProps = {
     phase?: Phase
     message?: string
     variant?: 'full' | 'preview'
+    /** Diferencia con la hora del servidor (ms). La calcula useCountdownData. */
+    offset?: number
     children?: ReactNode
 }
 
-export function Clock({title, target, phase = 'auto', message = '', variant = 'full', children}: ClockProps) {
-    const now = useNow()
+export function Clock({title, target, phase = 'auto', message = '', variant = 'full', offset = 0, children}: ClockProps) {
+    const now = useNow(offset)
     const parts = getParts(now, target)
     const current = resolvePhase(phase, parts.left)
     const step = -Math.ceil(parts.left / 1000)

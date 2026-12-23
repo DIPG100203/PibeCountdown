@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { AuthProvider } from "./auth/AuthProvider";
 import { RequireAuth, RequireRole } from "./auth/guards";
 import { authEnabled } from "./lib/amplify";
+import { ApiError } from "./api/client";
 import { CountdownPage } from "./pages/CountdownPage";
 import { AdminPage } from "./pages/AdminPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -42,11 +44,26 @@ const router = createBrowserRouter([
   { path: '*', element: <NotFoundPage /> },
 ])
 
+/*
+ * La caché de datos de la API (TanStack Query). Se crea una vez, fuera del componente.
+ * - retry: un 401/403 no se arregla reintentando; un error de red sí puede.
+ */
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (count, err) => !(err instanceof ApiError && [401, 403].includes(err.status)) && count < 2,
+    },
+  },
+})
+
 function App() {
-  return(
-    <AuthProvider>
-      <RouterProvider router={router} />
-    </AuthProvider>
+  // QueryClientProvider va por fuera: así AuthProvider puede limpiar la caché al cerrar sesión.
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </QueryClientProvider>
   )
 }
 

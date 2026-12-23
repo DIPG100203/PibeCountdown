@@ -1,20 +1,38 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfigForm } from '../features/admin/ConfigForm'
 import type { ConfigInput } from '../features/admin/validateConfig'
-import { demoStore, useDemoConfig } from '../features/demo/demoStore'
+import { api } from '../api/client'
 import { useAuth } from '../auth/authContext'
+import { FullScreenMessage } from '../components/FullScreenMessage'
 
-/** El panel real: solo para el grupo admin. */
+/** El panel real: solo para el grupo admin. Lee y guarda en la API. */
 export function AdminPage() {
-  // Temporal: hasta el día 9 guarda en la store del demo. Después llamará a la API.
-  const config = useDemoConfig()
   const { user, logout } = useAuth()
+  const queryClient = useQueryClient()
   const [notice, setNotice] = useState('')
 
-  const save = async (value: ConfigInput) => {
-    demoStore.update(value)
-    setNotice('Guardado.')
+  // Misma queryKey que el reloj: comparten la caché, así que al guardar, el reloj ya tiene el dato nuevo.
+  const config = useQuery({ queryKey: ['countdown'], queryFn: api.getCountdown })
+
+  const save = useMutation({
+    mutationFn: api.putCountdown,
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['countdown'], saved) // actualiza la caché con lo que respondió la API
+      setNotice('Guardado. Tus invitados lo verán en máximo 30 segundos.')
+    },
+  })
+
+  if (config.isLoading) return <FullScreenMessage title="Cargando…" />
+  if (!config.data) {
+    return (
+      <FullScreenMessage
+        title="No se pudo cargar la configuración"
+        body={config.error instanceof Error ? config.error.message : undefined}
+        action={{ to: '/admin', label: 'Reintentar' }}
+      />
+    )
   }
 
   return (
@@ -41,7 +59,15 @@ export function AdminPage() {
       </header>
 
       <main className="mx-auto max-w-[1240px] px-[max(5vw,16px)] py-[clamp(24px,4vw,48px)]">
-        <ConfigForm key={config.updateAt} config={config} onSave={save} notice={notice} onEdit={() => setNotice('')} />
+        <ConfigForm
+          key={config.data.updateAt}
+          config={config.data}
+          onSave={async (value: ConfigInput) => {
+            await save.mutateAsync(value) // si la API responde error, el formulario lo muestra
+          }}
+          notice={notice}
+          onEdit={() => setNotice('')}
+        />
       </main>
     </div>
   )
