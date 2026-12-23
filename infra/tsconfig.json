@@ -12,5 +12,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["bin", "lib", "test"]
+  "include": ["bin", "lib", "test", "vitest.config.ts"]
 }
