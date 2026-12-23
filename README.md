@@ -22,3 +22,4 @@ npm run dev
 - **Día 2:** reloj conectado a la lógica, hook useNow y dígitos animados con motion.
 - **Día 3:** incorporacion de reac-router.
 - **Día 4:** monorepo con npm workspaces, esquemas compartidos con zod, login con Amplify Auth y rutas protegidas por grupo.
+ **Día 5:** Funcionalidad del login, registro e inicio de sesion y llega un correo con una contraseña que se usa una vez.
