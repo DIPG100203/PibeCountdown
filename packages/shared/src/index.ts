@@ -41,3 +41,7 @@ export type UpdateCountdown = z.infer<typeof UpdateCountdownSchema>
 /** Grupos de Cognito. Se usan para decidir quién entra a /admin. */
 export const GROUPS = { admin: 'admin', viewer: 'viewer' } as const
 export type Group = (typeof GROUPS)[keyof typeof GROUPS]
+
+/** Respuesta de GET /time: la hora del servidor en milisegundos UTC. */
+export const TimeResponseSchema = z.object({ now: z.number().int().positive() })
+export type TimeResponse = z.infer<typeof TimeResponseSchema>
