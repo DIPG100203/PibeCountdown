@@ -1,6 +1,13 @@
 import { fetchAuthSession } from 'aws-amplify/auth'
 import type { z } from 'zod'
-import { CountdownConfigSchema, TimeResponseSchema, type UpdateCountdown } from '@pibe/shared'
+import {
+  CountdownConfigSchema,
+  TimeResponseSchema,
+  UserSummarySchema,
+  UsersResponseSchema,
+  type InviteUser,
+  type UpdateCountdown,
+} from '@pibe/shared'
 
 /** En desarrollo Vite redirige /api a API Gateway; en producción lo hará CloudFront (día 10). */
 const BASE = import.meta.env.VITE_API_BASE ?? '/api'
@@ -44,4 +51,10 @@ export const api = {
   getTime: () => request(TimeResponseSchema, '/time', { auth: false }),
   getCountdown: () => request(CountdownConfigSchema, '/countdown'),
   putCountdown: (body: UpdateCountdown) => request(CountdownConfigSchema, '/countdown', { method: 'PUT', body: JSON.stringify(body) }),
+
+  // Invitados (solo admin)
+  listUsers: () => request(UsersResponseSchema, '/users').then((r) => r.users),
+  inviteUser: (body: InviteUser) => request(UserSummarySchema, '/users', { method: 'POST', body: JSON.stringify(body) }),
+  setUserEnabled: (username: string, enabled: boolean) =>
+    request(UserSummarySchema.pick({ username: true, enabled: true }), `/users/${encodeURIComponent(username)}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
 }

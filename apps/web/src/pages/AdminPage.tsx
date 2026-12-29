@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfigForm } from '../features/admin/ConfigForm'
+import { UsersPanel } from '../features/admin/UsersPanel'
 import type { ConfigInput } from '../features/admin/validateConfig'
 import { api } from '../api/client'
 import { useAuth } from '../auth/authContext'
@@ -58,7 +59,7 @@ export function AdminPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1240px] px-[max(5vw,16px)] py-[clamp(24px,4vw,48px)]">
+      <main className="mx-auto grid max-w-[1240px] gap-8 px-[max(5vw,16px)] py-[clamp(24px,4vw,48px)]">
         <ConfigForm
           key={config.data.updateAt}
           config={config.data}
@@ -68,6 +69,7 @@ export function AdminPage() {
           notice={notice}
           onEdit={() => setNotice('')}
         />
+        <UsersPanel />
       </main>
     </div>
   )
