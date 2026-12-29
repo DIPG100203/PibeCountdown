@@ -59,9 +59,23 @@ describe('CountdownStack', () => {
     t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'PUT /countdown', AuthorizationType: 'JWT' })
   })
 
+  it('las rutas de invitados exigen el token de Cognito', () => {
+    const t = template()
+    for (const route of ['GET /users', 'POST /users', 'PATCH /users/{username}']) {
+      t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: route, AuthorizationType: 'JWT' })
+    }
+  })
+
+  it('solo la Lambda de invitar puede crear usuarios en Cognito', () => {
+    const policies = template().findResources('AWS::IAM::Policy')
+    const withCreate = Object.values(policies).filter((p) => JSON.stringify(p).includes('cognito-idp:AdminCreateUser'))
+    expect(withCreate).toHaveLength(1)
+    expect(JSON.stringify(withCreate[0])).not.toContain('AdminDisableUser')
+  })
+
   it('las Lambdas usan Node 24 en ARM', () => {
     const t = template()
-    t.resourcePropertiesCountIs('AWS::Lambda::Function', { Runtime: 'nodejs24.x', Architectures: ['arm64'] }, 3)
+    t.resourcePropertiesCountIs('AWS::Lambda::Function', { Runtime: 'nodejs24.x', Architectures: ['arm64'] }, 6)
   })
 
   it('la API tiene límite de peticiones', () => {

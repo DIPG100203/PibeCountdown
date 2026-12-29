@@ -94,14 +94,15 @@ export class CountdownStack extends Stack {
 
     // Crea una Lambda a partir de un archivo de services/api. CDK la empaqueta con esbuild
     // (TypeScript + @pibe/shared + zod en un solo archivo pequeño) al desplegar.
-    const fn = (name: string, file: string) =>
+    // Cada Lambda recibe solo las variables que usa: la tabla o el User Pool.
+    const fn = (name: string, file: string, environment: Record<string, string> = { TABLE_NAME: table.tableName }) =>
       new NodejsFunction(this, name, {
         entry: join(HANDLERS, file),
         runtime: lambda.Runtime.NODEJS_24_X,
         architecture: lambda.Architecture.ARM_64, // Graviton: más barato que x86
         memorySize: 256,
         timeout: Duration.seconds(5),
-        environment: { TABLE_NAME: table.tableName },
+        environment,
         bundling: { minify: true, sourceMap: true }, // el SDK de AWS ya viene en Lambda: no se empaqueta
         // Los logs se borran a la semana; si no, CloudWatch los guarda para siempre y van sumando.
         logGroup: new logs.LogGroup(this, `${name}Logs`, {
@@ -118,6 +119,17 @@ export class CountdownStack extends Stack {
     table.grantReadData(getCountdownFn) // solo leer
     table.grantWriteData(putCountdownFn) // solo escribir
     // timeFn no toca la tabla: no recibe ningún permiso.
+
+    // Invitados: hablan con Cognito, no con la tabla.
+    const poolEnv = { USER_POOL_ID: userPool.userPoolId }
+    const listUsersFn = fn('ListUsersFn', 'listUsers.ts', poolEnv)
+    const inviteUserFn = fn('InviteUserFn', 'inviteUser.ts', poolEnv)
+    const setUserEnabledFn = fn('SetUserEnabledFn', 'setUserEnabled.ts', poolEnv)
+
+    // Igual que con la tabla: cada una recibe solo las acciones de Cognito que usa.
+    userPool.grant(listUsersFn, 'cognito-idp:ListUsers', 'cognito-idp:ListUsersInGroup')
+    userPool.grant(inviteUserFn, 'cognito-idp:AdminCreateUser', 'cognito-idp:AdminAddUserToGroup')
+    userPool.grant(setUserEnabledFn, 'cognito-idp:AdminEnableUser', 'cognito-idp:AdminDisableUser')
 
     // ---------- API Gateway: la puerta de entrada ----------
 
@@ -142,6 +154,25 @@ export class CountdownStack extends Stack {
       path: '/countdown',
       methods: [apigw.HttpMethod.PUT],
       integration: new HttpLambdaIntegration('PutCountdownInt', putCountdownFn),
+      authorizer,
+    })
+
+    api.addRoutes({
+      path: '/users',
+      methods: [apigw.HttpMethod.GET],
+      integration: new HttpLambdaIntegration('ListUsersInt', listUsersFn),
+      authorizer,
+    })
+    api.addRoutes({
+      path: '/users',
+      methods: [apigw.HttpMethod.POST],
+      integration: new HttpLambdaIntegration('InviteUserInt', inviteUserFn),
+      authorizer,
+    })
+    api.addRoutes({
+      path: '/users/{username}',
+      methods: [apigw.HttpMethod.PATCH],
+      integration: new HttpLambdaIntegration('SetUserEnabledInt', setUserEnabledFn),
       authorizer,
     })
 
