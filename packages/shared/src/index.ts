@@ -45,3 +45,33 @@ export type Group = (typeof GROUPS)[keyof typeof GROUPS]
 /** Respuesta de GET /time: la hora del servidor en milisegundos UTC. */
 export const TimeResponseSchema = z.object({ now: z.number().int().positive() })
 export type TimeResponse = z.infer<typeof TimeResponseSchema>
+
+// ---------- Invitados (día 9, parte 2) ----------
+
+/** Lo que el admin envía para invitar a alguien. */
+export const InviteUserSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email('Escribe un correo válido')),
+  group: z.enum([GROUPS.admin, GROUPS.viewer]),
+})
+export type InviteUser = z.infer<typeof InviteUserSchema>
+
+/** Un invitado tal como lo ve el panel. */
+export const UserSummarySchema = z.object({
+  /** Id interno de Cognito. Es el que se usa en la URL para activar o desactivar. */
+  username: z.string(),
+  email: z.string(),
+  /** Estado de Cognito: FORCE_CHANGE_PASSWORD = aún no entra por primera vez; CONFIRMED = ya entró. */
+  status: z.string(),
+  enabled: z.boolean(),
+  isAdmin: z.boolean(),
+  /** Cuándo se creó la invitación (milisegundos UTC). */
+  createdAt: z.number().int().nonnegative(),
+})
+export type UserSummary = z.infer<typeof UserSummarySchema>
+
+export const UsersResponseSchema = z.object({ users: z.array(UserSummarySchema) })
+export type UsersResponse = z.infer<typeof UsersResponseSchema>
+
+/** Cuerpo de PATCH /users/{username}. */
+export const SetUserEnabledSchema = z.object({ enabled: z.boolean() })
+export type SetUserEnabled = z.infer<typeof SetUserEnabledSchema>
