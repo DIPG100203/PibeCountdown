@@ -64,7 +64,7 @@ describe('CountdownStack', () => {
 
   it('las rutas de invitados exigen el token de Cognito', () => {
     const t = template()
-    for (const route of ['GET /users', 'POST /users', 'PATCH /users/{username}']) {
+    for (const route of ['GET /users', 'POST /users', 'POST /users/resend', 'PATCH /users/{username}']) {
       t.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: route, AuthorizationType: 'JWT' })
     }
   })

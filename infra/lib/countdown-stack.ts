@@ -178,6 +178,13 @@ export class CountdownStack extends Stack {
       integration: new HttpLambdaIntegration('InviteUserInt', inviteUserFn),
       authorizer,
     })
+    // Reenviar invitación: misma Lambda que invitar (es la única con permiso de AdminCreateUser).
+    api.addRoutes({
+      path: '/users/resend',
+      methods: [apigw.HttpMethod.POST],
+      integration: new HttpLambdaIntegration('ResendInviteInt', inviteUserFn),
+      authorizer,
+    })
     api.addRoutes({
       path: '/users/{username}',
       methods: [apigw.HttpMethod.PATCH],

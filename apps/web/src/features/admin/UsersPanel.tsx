@@ -42,6 +42,11 @@ export function UsersPanel() {
     },
   })
 
+  const resend = useMutation({
+    mutationFn: api.resendInvite,
+    onSuccess: ({ email }) => setNotice(`Invitación reenviada a ${email}, con una contraseña temporal nueva.`),
+  })
+
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     setNotice('')
@@ -88,6 +93,7 @@ export function UsersPanel() {
         {users.isLoading && <p className="text-mute">Cargando invitados…</p>}
         {users.error && <p className="text-red-400">{users.error.message}</p>}
         {toggle.error && <p className="mb-3 text-sm text-red-400">{toggle.error.message}</p>}
+        {resend.error && <p className="mb-3 text-sm text-red-400">{resend.error.message}</p>}
 
         <ul className="divide-y divide-line">
           {users.data?.map((u) => {
@@ -106,6 +112,20 @@ export function UsersPanel() {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`rounded-full border px-2.5 py-0.5 text-xs ${TONE[status.tone]}`}>{status.label}</span>
+                  {/* Solo quien aún no entra: su contraseña temporal pudo vencer (duran 7 días). */}
+                  {u.enabled && u.status === 'FORCE_CHANGE_PASSWORD' && (
+                    <Button
+                      type="button"
+                      disabled={resend.isPending}
+                      onClick={() => {
+                        setNotice('')
+                        resend.mutate(u.email)
+                      }}
+                      className="min-h-10 px-4 text-sm"
+                    >
+                      {resend.isPending && resend.variables === u.email ? '…' : 'Reenviar'}
+                    </Button>
+                  )}
                   {!isMe && (
                     <Button
                       type="button"

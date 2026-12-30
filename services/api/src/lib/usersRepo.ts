@@ -80,6 +80,17 @@ export async function inviteUser({ email, group }: InviteUser): Promise<UserSumm
   return toSummary(User, new Set(group === GROUPS.admin ? [User.Username] : []))
 }
 
+/**
+ * Vuelve a mandar el correo de invitación con una contraseña temporal NUEVA.
+ * Sirve cuando la anterior venció (duran 7 días) o el correo se perdió.
+ * Cognito solo lo permite si la persona todavía no ha entrado por primera vez.
+ */
+export async function resendInvite(email: string): Promise<void> {
+  await client.send(
+    new AdminCreateUserCommand({ UserPoolId: POOL, Username: email, MessageAction: 'RESEND', DesiredDeliveryMediums: ['EMAIL'] }),
+  )
+}
+
 /** Desactivar no borra al usuario: ya no puede iniciar sesión ni renovar su sesión. Se puede reactivar. */
 export async function setUserEnabled(username: string, enabled: boolean): Promise<void> {
   const input = { UserPoolId: POOL, Username: username }

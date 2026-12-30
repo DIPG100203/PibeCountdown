@@ -55,6 +55,10 @@ export const InviteUserSchema = z.object({
 })
 export type InviteUser = z.infer<typeof InviteUserSchema>
 
+/** Reenviar la invitación: solo hace falta el correo. */
+export const ResendInviteSchema = InviteUserSchema.pick({ email: true })
+export type ResendInvite = z.infer<typeof ResendInviteSchema>
+
 /** Un invitado tal como lo ve el panel. */
 export const UserSummarySchema = z.object({
   /** Id interno de Cognito. Es el que se usa en la URL para activar o desactivar. */

@@ -2,6 +2,7 @@ import { fetchAuthSession } from 'aws-amplify/auth'
 import type { z } from 'zod'
 import {
   CountdownConfigSchema,
+  ResendInviteSchema,
   TimeResponseSchema,
   UserSummarySchema,
   UsersResponseSchema,
@@ -55,6 +56,8 @@ export const api = {
   // Invitados (solo admin)
   listUsers: () => request(UsersResponseSchema, '/users').then((r) => r.users),
   inviteUser: (body: InviteUser) => request(UserSummarySchema, '/users', { method: 'POST', body: JSON.stringify(body) }),
+  resendInvite: (email: string) =>
+    request(ResendInviteSchema, '/users/resend', { method: 'POST', body: JSON.stringify({ email }) }),
   setUserEnabled: (username: string, enabled: boolean) =>
     request(UserSummarySchema.pick({ username: true, enabled: true }), `/users/${encodeURIComponent(username)}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
 }
