@@ -1,5 +1,6 @@
 /** Fases del reloj. "auto" se calcula sola; las demas las podra forzar el admin */
-export type Phase = 'auto' | 'normal' | 'final' | 'done'
+import type {Phase} from '@pibe/shared'
+export type { Phase }
 export type ResolvedPhase = Exclude<Phase, 'auto'>
 
 export type Parts = {
