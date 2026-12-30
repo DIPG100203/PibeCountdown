@@ -1,0 +1,38 @@
+# Revisiones que deben pasar antes de unir o desplegar algo.
+# No se ejecuta sola: la llaman ci.yml (en cada PR) y deploy.yml (antes de desplegar).
+name: Revisiones
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm # guarda node_modules entre ejecuciones: npm ci tarda segundos en vez de minutos
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Pruebas (front, API e infraestructura)
+        run: npm test
+
+      - name: Build del front
+        run: npm run build
+
+      # Genera la plantilla de CloudFormation sin desplegar: atrapa errores de CDK antes de llegar a AWS.
+      - name: Sintetizar la infraestructura
+        run: npm run synth -w infra -- --quiet

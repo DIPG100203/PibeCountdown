@@ -1,0 +1,57 @@
+# Al unir algo a main: revisa todo y, si pasa, despliega a producción.
+# También se puede lanzar a mano desde la pestaña Actions (workflow_dispatch).
+name: Desplegar a producción
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    name: Desplegar (prod)
+    needs: checks # solo despliega si las revisiones pasaron
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # El ambiente "production" se configura en GitHub: solo la rama main puede usarlo,
+    # y el rol de AWS solo acepta tokens de este ambiente.
+    environment:
+      name: production
+      url: ${{ steps.url.outputs.site }}
+    # Un despliegue a la vez; si llega otro push, espera en lugar de cancelar el que va a medias.
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # necesario para pedir el token OIDC a GitHub
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Sin llaves guardadas: cambia el token de GitHub por permisos temporales de AWS.
+      - name: Entrar a AWS con OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+
+      - name: Build y despliegue
+        run: npm run deploy -- -c stage=prod --require-approval never --outputs-file cdk-outputs.json
+
+      - name: Link de la página
+        id: url
+        run: echo "site=$(node -p "require('./infra/cdk-outputs.json')['PibeCountdown-prod'].SiteUrl")" >> "$GITHUB_OUTPUT"
