@@ -31,7 +31,7 @@ describe('demoStore', () => {
   it('reset regresa a los valores iniciales', () => {
     demoStore.update({ title: 'Cambiado', phase: 'final' })
     demoStore.reset()
-    expect(demoStore.get().title).toBe('Dias para Doomsday')
+    expect(demoStore.get().title).toBe('Días para Doomsday')
     expect(demoStore.get().phase).toBe('auto')
   })
 
