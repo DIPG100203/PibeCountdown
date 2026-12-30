@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { App } from 'aws-cdk-lib'
 import { Match, Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, it } from 'vitest'
@@ -7,10 +10,10 @@ import { CountdownStack } from '../lib/countdown-stack.ts'
  * Estas pruebas no tocan AWS: generan la plantilla de CloudFormation en memoria
  * y revisan que tenga lo que esperamos. Son rápidas y gratis.
  */
-function template(stage: 'dev' | 'prod' = 'dev') {
+function template(stage: 'dev' | 'prod' = 'dev', webDist?: string) {
   // bundling-stacks vacío: no empaqueta las Lambdas con esbuild en las pruebas (es lento y no hace falta).
   const app = new App({ context: { 'aws:cdk:bundling-stacks': [] } })
-  const stack = new CountdownStack(app, `Test-${stage}`, { stage })
+  const stack = new CountdownStack(app, `Test-${stage}`, { stage, webDist })
   return Template.fromStack(stack)
 }
 
@@ -82,5 +85,61 @@ describe('CountdownStack', () => {
     template().hasResourceProperties('AWS::ApiGatewayV2::Stage', {
       DefaultRouteSettings: Match.objectLike({ ThrottlingRateLimit: 10, ThrottlingBurstLimit: 20 }),
     })
+  })
+
+  it('el bucket del sitio es privado', () => {
+    template().hasResourceProperties('AWS::S3::Bucket', {
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true },
+    })
+  })
+
+  it('CloudFront manda /api/* a API Gateway sin caché y el resto a S3 con HTTPS', () => {
+    template().hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        DefaultRootObject: 'index.html',
+        DefaultCacheBehavior: Match.objectLike({ ViewerProtocolPolicy: 'redirect-to-https' }),
+        CacheBehaviors: [
+          Match.objectLike({
+            PathPattern: '/api/*',
+            CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad', // Managed-CachingDisabled
+            OriginRequestPolicyId: 'b689b0a8-53d0-40ab-baf2-68738e2966ac', // Managed-AllViewerExceptHostHeader
+          }),
+        ],
+      }),
+    })
+  })
+
+  it('no convierte los errores en index.html (así los 403 de la API llegan tal cual)', () => {
+    template().hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({ CustomErrorResponses: Match.absent() }),
+    })
+  })
+
+  it('sube el front y genera config.json solo cuando hay build', () => {
+    expect(Object.keys(template().findResources('Custom::CDKBucketDeployment'))).toHaveLength(0)
+
+    const dist = mkdtempSync(join(tmpdir(), 'dist-'))
+    mkdirSync(join(dist, 'assets'))
+    writeFileSync(join(dist, 'index.html'), '<!doctype html>')
+    writeFileSync(join(dist, 'assets', 'index-abc.js'), '')
+    const deployments = template('dev', dist).findResources('Custom::CDKBucketDeployment')
+    expect(Object.keys(deployments)).toHaveLength(2)
+    expect(JSON.stringify(deployments)).toContain('immutable')
+    expect(JSON.stringify(deployments)).toContain('no-cache')
+  })
+
+  it('las funciones de CloudFront reescriben bien las rutas', () => {
+    // Ejecutamos el código tal como queda en la plantilla: así un error de escritura se detecta aquí y no en AWS.
+    const fns = template().findResources('AWS::CloudFront::Function')
+    const run = (comment: string, uri: string) => {
+      const fn = Object.values(fns).find((f) => f.Properties.FunctionConfig.Comment.includes(comment))
+      const handler = new Function(`${fn?.Properties.FunctionCode}; return handler`)()
+      return handler({ request: { uri } }).uri
+    }
+    expect(run('React Router', '/admin')).toBe('/index.html')
+    expect(run('React Router', '/')).toBe('/index.html')
+    expect(run('React Router', '/assets/index-abc.js')).toBe('/assets/index-abc.js')
+    expect(run('API Gateway', '/api/countdown')).toBe('/countdown')
+    expect(run('API Gateway', '/api/users/abc')).toBe('/users/abc')
   })
 })
