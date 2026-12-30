@@ -27,11 +27,15 @@ export function parseConfig(value: unknown): RuntimeConfig | null {
  *    Así el mismo build sirve para dev y prod sin recompilar.
  */
 async function loadConfig(): Promise<RuntimeConfig | null> {
-  const fromEnv = parseConfig({
-    userPoolId: import.meta.env.VITE_USER_POOL_ID,
-    userPoolClientId: import.meta.env.VITE_USER_POOL_CLIENT_ID,
-  })
-  if (fromEnv) return fromEnv
+  // Solo en `npm run dev`. Ojo: Vite también lee .env.local al hacer el build, así que sin este
+  // `if` la página publicada usaría los ids de TU .env.local (dev) en lugar de los de config.json.
+  if (import.meta.env.DEV) {
+    const fromEnv = parseConfig({
+      userPoolId: import.meta.env.VITE_USER_POOL_ID,
+      userPoolClientId: import.meta.env.VITE_USER_POOL_CLIENT_ID,
+    })
+    if (fromEnv) return fromEnv
+  }
 
   try {
     const res = await fetch('/config.json', { cache: 'no-store' })
