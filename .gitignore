@@ -4,4 +4,3 @@ dist/
 .env.local
 .env.*.local
 cdk.out/
-cdk-outputs.json
