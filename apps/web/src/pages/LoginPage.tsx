@@ -4,27 +4,9 @@ import { useAuth } from '../auth/authContext'
 import { authEnabled } from '../lib/amplify'
 import { Button, Field, Input } from '../components/ui'
 import { FullScreenMessage } from '../components/FullScreenMessage'
+import { ForgotPasswordForm } from '../auth/ForgotPasswordForm'
+import { friendlyError } from '../auth/errors'
 import { Rings } from '../features/countdown/Rings'
-
-/** Traduce los errores de Cognito a mensajes entendibles. */
-function friendlyError(err: unknown): string {
-  const name = err instanceof Error ? err.name : ''
-  switch (name) {
-    case 'NotAuthorizedException':
-    case 'UserNotFoundException':
-      // El mismo mensaje para los dos: así nadie puede averiguar qué correos están registrados.
-      return 'Correo o contraseña incorrectos.'
-    case 'InvalidPasswordException':
-      return 'La contraseña no cumple los requisitos: mínimo 8 caracteres, con mayúscula, minúscula y número.'
-    case 'NetworkError':
-      return 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.'
-    case 'LimitExceededException':
-    case 'TooManyRequestsException':
-      return 'Demasiados intentos. Espera un momento.'
-    default:
-      return err instanceof Error ? err.message : 'Algo salió mal. Intenta de nuevo.'
-  }
-}
 
 export function LoginPage() {
   const { user, signInWithPassword, completeNewPassword } = useAuth()
@@ -33,13 +15,14 @@ export function LoginPage() {
   // Si RequireAuth te mandó aquí, regresas a donde querías ir; si no, al reloj.
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
-  const [step, setStep] = useState<'credentials' | 'new-password'>('credentials')
+  const [step, setStep] = useState<'credentials' | 'new-password' | 'forgot'>('credentials')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
 
   // Sin Cognito configurado (hasta el día 8), mostramos un aviso en lugar del formulario.
   if (!authEnabled) {
@@ -116,11 +99,34 @@ export function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </Field>
+            {notice && !error && <p className="text-sm text-glow">{notice}</p>}
             {error && <p className="text-sm text-red-400">{error}</p>}
             <Button type="submit" variant="primary" disabled={busy}>
               {busy ? 'Entrando…' : 'Entrar'}
             </Button>
+            <button
+              type="button"
+              onClick={() => {
+                setError('')
+                setNotice('')
+                setStep('forgot')
+              }}
+              className="cursor-pointer justify-self-center text-sm text-mute underline-offset-4 hover:text-ink hover:underline"
+            >
+              ¿Olvidaste tu contraseña?
+            </button>
           </form>
+        ) : step === 'forgot' ? (
+          <ForgotPasswordForm
+            initialEmail={email}
+            onDone={(changedEmail) => {
+              setEmail(changedEmail)
+              setPassword('')
+              setNotice('Listo, tu contraseña cambió. Entra con la nueva.')
+              setStep('credentials')
+            }}
+            onCancel={() => setStep('credentials')}
+          />
         ) : (
           <form onSubmit={onNewPassword} noValidate className="grid gap-5">
             <div>
@@ -149,4 +155,4 @@ export function LoginPage() {
       </div>
     </main>
   )
-}
+}

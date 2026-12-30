@@ -9,7 +9,7 @@ import {
   type UpdateCountdown,
 } from '@pibe/shared'
 
-/** En desarrollo Vite redirige /api a API Gateway; en producción lo hará CloudFront (día 10). */
+/** En desarrollo Vite redirige /api a API Gateway; en la página publicada lo hace CloudFront. */
 const BASE = import.meta.env.VITE_API_BASE ?? '/api'
 
 export class ApiError extends Error {

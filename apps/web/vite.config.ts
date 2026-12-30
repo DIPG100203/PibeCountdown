@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       // En desarrollo, /api/* se reenvía a API Gateway. El navegador cree que todo es el mismo sitio,
-      // así no hace falta configurar CORS. En producción, CloudFront hará lo mismo (día 10).
+      // así no hace falta configurar CORS. En la página publicada, CloudFront hace lo mismo.
       proxy: env.API_PROXY_TARGET
         ? {
             '/api': {
