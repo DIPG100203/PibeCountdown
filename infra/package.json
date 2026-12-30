@@ -9,6 +9,7 @@
     "synth": "cdk synth",
     "diff": "cdk diff",
     "deploy": "cdk deploy",
+    "deploy:github": "cdk deploy --app \"npx tsx bin/github.ts\"",
     "destroy": "cdk destroy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
