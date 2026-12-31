@@ -11,7 +11,7 @@ type Unit = {key: keyof Omit<Parts, 'left'>; label: string}
 
 const UNITS: Unit[] = [
     {key: 'months', label: 'Meses'},
-    {key: 'days', label: 'Dias'},
+    {key: 'days', label: 'Días'},
     {key: 'hours', label: 'Horas'},
     {key: 'minutes', label: 'Minutos'},
     {key: 'seconds', label: 'Segundos'}
@@ -34,7 +34,7 @@ export function Clock({title, target, phase = 'auto', message = '', variant = 'f
     const parts = getParts(now, target)
     const current = resolvePhase(phase, parts.left)
     const step = -Math.ceil(parts.left / 1000)
-    const text = current == 'done' ? message || 'Llego el momento' : message
+    const text = current == 'done' ? message || 'Llegó el momento' : message
     const running = parts.left > 0
     const full = variant === 'full'
 

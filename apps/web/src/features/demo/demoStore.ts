@@ -9,7 +9,7 @@ const DAY = 24 * HOUR
 function initialConfig(): CountdownConfig {
     const now = Date.now()
     return {
-        title: 'Dias para Doomsday',
+        title: 'Días para Doomsday',
         target: now + 3 * DAY + 5 * HOUR + 20 * MINUTE,
         phase: 'auto',
         message: '',
