@@ -1,4 +1,4 @@
-# PibeCountdown
+# PibeCountdown (Inspirado en Avengers Doomsday)
 
 Cuenta regresiva privada para un grupo de amigos, inspirada en los relojes de estreno de películas.
 Solo los invitados pueden verla; un administrador cambia la fecha, el título y el mensaje, e invita a más personas desde un panel.
